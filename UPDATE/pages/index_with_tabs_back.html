@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>VARDAR FUTBOL PROGRAMI — TAM ENTEGRE (IndexedDB)</title>
+<style>
+    /* Temel stiller (geliştirilmiş) */
+    :root{
+      --brand-1:#00aaff; --brand-2:#004a99; --bg-1:#001a4d; --panel:#00143a;
+      --accent:#00e5ff; --muted:#cce4ff;
+    }
+    body { font-family:'Segoe UI',sans-serif; background:linear-gradient(135deg,var(--bg-1) 0%,#003366 100%); color:#f0f7ff; margin:0; padding:20px; min-height:100vh; }
+    h1,h2 { text-align:center; font-weight:900; margin-bottom:12px; text-transform:uppercase; letter-spacing:2px; color:var(--accent); text-shadow:0 2px 8px rgba(0,170,255,0.08); }
+    .wrap{ max-width:1200px; margin:0 auto; }
+
+    /* Form */
+    form { background:rgba(0,20,60,0.92); padding:18px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,0.45); margin-bottom:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; align-items:center; border:2px solid var(--brand-2); }
+    form input, form textarea, form select { padding:8px 10px; border-radius:10px; border:2px solid rgba(0,91,187,0.9); font-size:14px; width:100%; box-sizing:border-box; background:#00294d; color:var(--muted); transition:border-color .18s, box-shadow .18s; }
+    form textarea { grid-column:span 4; min-height:80px; resize:vertical; }
+    form button{ grid-column:span 1; padding:10px 14px; background:var(--brand-1); border:none; border-radius:10px; color:#001a33; font-weight:800; cursor:pointer; font-size:14px; box-shadow:0 6px 16px rgba(0,170,255,0.12); }
+    .btn-secondary{ background:#ffaa00; color:#001a33; }
+    .btn-danger{ background:#e63946; color:#fff; }
+    .btn-small{ padding:8px 10px; font-weight:800; }
+
+    /* Tablo */
+    table{ width:100%; border-collapse:collapse; margin-bottom:20px; box-shadow:0 8px 30px rgba(0,0,0,0.45); border-radius:10px; overflow:hidden; background:linear-gradient(180deg, rgba(0,20,40,0.6), rgba(0,20,40,0.45)); }
+    thead tr{ background:linear-gradient(90deg,var(--brand-1),var(--brand-2)); color:#fff; text-transform:uppercase; font-weight:800; font-size:13px; }
+    th,td{ padding:10px 8px; text-align:center; font-size:13px; color:var(--muted); vertical-align:middle; border-bottom:1px solid rgba(255,255,255,0.03); }
+    tbody tr:nth-child(even){ background:rgba(255,255,255,0.02); } tbody tr:hover{ background:rgba(255,255,255,0.03); }
+
+    .action-btn{ margin:0 4px; padding:6px 10px; border-radius:8px; border:none; cursor:pointer; font-weight:700; }
+    .edit-btn{ background:#1ed760; color:#012; } .delete-btn{ background:#e63946; color:#fff; } .detail-btn{ background:#00b4d8; color:#012; }
+
+    /* Detay bölüm */
+    #detailSection{ background:linear-gradient(180deg, rgba(0,14,40,0.95), rgba(0,20,60,0.95)); padding:18px; border-radius:12px; box-shadow:0 6px 40px rgba(0,0,0,0.55); margin-bottom:30px; display:none; text-align:center; color:var(--muted); }
+    #detailSection img{ width:90px; height:90px; border-radius:50%; object-fit:cover; border:3px solid var(--brand-1); box-shadow:0 6px 18px rgba(0,0,0,0.6); margin:0 auto 8px; }
+    #detailSection h2{ margin:8px 0; color:var(--accent); font-weight:900; font-size:20px; }
+
+    #chartsWrap{ display:flex; flex-direction:column; gap:12px; align-items:center; width:100%; }
+
+    /* Pitch */
+    .pitch-wrap{ width:520px; margin:12px auto; user-select:none; touch-action:none; border-radius:10px; padding:6px; background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); }
+    .pitch-svg{ width:100%; max-width:520px; height:auto; display:block; border-radius:8px; background:#0b7a3f; box-shadow:0 6px 18px rgba(0,0,0,0.5); }
+    .pitch-marker{ fill:#ffdd57; stroke:#fff; stroke-width:1.5px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); cursor:grab; }
+    .pitch-marker.dragging { cursor:grabbing; }
+
+    .small-input{ padding:8px 10px; border-radius:8px; border:2px solid rgba(0,91,187,0.9); background:#00294d; color:var(--muted); font-size:13px; min-width:120px; }
+
+    /* Rapor alanı (html2canvas ile alınacak) */
+    #reportArea{ width:920px; max-width:95%; margin:12px auto; background:#fff; color:#001a33; padding:18px; border-radius:10px; display:none; box-shadow:0 10px 40px rgba(0,0,0,0.45); }
+    #reportHeader{ display:flex; gap:12px; align-items:center; border-bottom:1px solid rgba(0,0,0,0.06); padding-bottom:8px; }
+    #reportHeader img{ width:110px; height:110px; border-radius:10px; object-fit:cover; border:2px solid #ddd; }
+    #reportTitle{ font-weight:900; font-size:18px; color:#003366; }
+    .report-summary{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    .stat-card{ background:linear-gradient(180deg,#f7f9fb,#eef6ff); padding:8px 10px; border-radius:8px; min-width:120px; box-shadow:0 4px 14px rgba(0,0,0,0.08); font-size:13px; color:#003; text-align:center; }
+    .repPitchWrap{ text-align:center; margin-top:12px; }
+
+    #reportCharts{ display:flex; flex-direction:column; gap:10px; align-items:center; margin-top:12px; }
+
+    /* küçük ekranlar */
+    @media (max-width:900px){
+      form textarea{ grid-column:span 2; }
+      .pitch-wrap{ width:100%; }
+      #reportArea{ width:100%; padding:12px; }
+      #reportHeader img{ width:80px; height:80px; }
+    }
+  
+
+/* FUT Kart Stili - PNG arka plan ile */
+.fut-card {
+  width: 290px;
+  height: 420px;
+  background: url('./png-transparent-fifa-18-fifa-17-fifa-16-fifa-mobile-video-game-fifa-18-game-angle-rectangle-thumbnail.png') no-repeat center/cover;
+  position: relative;
+  font-family:'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+  margin: 0 auto;
+  color: #ffffff; /* Altın */
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+/* Sol üst rating */
+.fut-card .rating {
+  position: absolute;
+  top: 60px;
+  left: 65px;
+  font-size: 50px;
+  font-weight: 900;
+}
+
+/* Rating altı mevki */
+.fut-card .position {
+  position: absolute;
+  top: 110px;
+  left: 65px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* Sağ tarafta foto */
+.fut-card .photo {
+  position: absolute;
+  top: 60px;
+  right: 40px;
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+}
+
+/* Alt ortada isim */
+.fut-card .name {
+  position: absolute;
+  top: 220px;
+  width: 100%;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffffff;
+ 
+}
+
+/* Alt alanda istatistikler */
+.fut-card .stats {
+  position: absolute;
+  bottom: 95px;
+  left: 30px;
+  width: 80%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+
+</style>
+</head>
+<body>
+<div id="tab-list"><div style="display:flex;gap:8px;margin-bottom:10px;">
+<button onclick="showTab('compare')" style="padding:8px 14px;border:none;border-radius:6px;background:#ff5722;color:#fff;font-weight:bold;cursor:pointer;">Oyuncu Karşılaştırma</button>
+<button style="padding:8px 14px;border:none;border-radius:6px;background:#ffe600;color:#fff;font-weight:bold;cursor:pointer;"><a href="./index.html" style="text-decoration:none;color:#3700ff;font-weight:bold;cursor:pointer;">FUT DRAFT - KADROLAR</a></button>
+</div>
+<div class="wrap">
+<img alt="logo" height="64" src="./VARDARLG.png" style="display:block;margin:0 auto 8px;" width="88"/>
+<h1>E.V. Match Analyzer — Version 0.0.3 | <b style="color: #ffdd57;">Emre Vardar</b></h1>
+<div style="text-align:center;margin-bottom:12px;">
+<select class="small-input" id="categorySelect" style="width:260px;">
+<option value="U11">U-11</option><option value="U12">U-12</option><option value="U13">U-13</option><option value="U14">U-14</option>
+<option value="U15">U-15</option><option value="U16">U-16</option><option value="U17">U-17</option><option value="U18">U-18</option>
+</select>
+</div>
+<form autocomplete="off" id="playerForm">
+<input id="playerId" type="hidden"/>
+<input id="playerNumber" min="0" placeholder="Numara" required="" type="number"/>
+<input id="playerName" placeholder="Ad Soyad" required="" type="text"/>
+<input id="playerPosition" placeholder="Mevki" type="text"/>
+<input accept="image/*" id="playerPhoto" type="file"/>
+<!-- Teknik -->
+<input class="small-input" id="techDribbling" max="100" min="0" placeholder="Dribling (0-100)" type="number"/>
+<input class="small-input" id="techPassing" max="100" min="0" placeholder="Pas (0-100)" type="number"/>
+<input class="small-input" id="techShooting" max="100" min="0" placeholder="Şut (0-100)" type="number"/>
+<input class="small-input" id="techDefense" max="100" min="0" placeholder="Defans (0-100)" type="number"/>
+<input class="small-input" id="techVision" max="100" min="0" placeholder="Vizyon (0-100)" type="number"/>
+<!-- Fiziksel -->
+<input class="small-input" id="physHeight" min="0" placeholder="Boy (cm)" type="number"/>
+<input class="small-input" id="physWeight" min="0" placeholder="Kilo (kg)" type="number"/>
+<input class="small-input" id="physSpeed" max="100" min="0" placeholder="Hız (0-100)" type="number"/>
+<input class="small-input" id="physStamina" max="100" min="0" placeholder="Dayanıklılık (0-100)" type="number"/>
+<textarea id="playerInfo" placeholder="Oyuncu hakkında bilgi..."></textarea>
+<input id="playerMatches" min="0" placeholder="(Not: maçlar detayda girilecek)" type="text"/>
+<input id="playerMinutes" min="0" placeholder="Toplam Süre (dk)" type="number"/>
+<input id="playerPassPercent" max="100" min="0" placeholder="Pas Yüzdesi (%)" type="number"/>
+<input id="playerErrorPercent" max="100" min="0" placeholder="Hata Yüzdesi (%)" type="number"/>
+<button id="submitBtn" type="submit">Ekle</button>
+<button class="btn-secondary" id="resetBtn" type="button">Temizle</button>
+</form>
+<h2>Oyuncular Listesi</h2>
+<table id="playersTable">
+<thead>
+<tr><th>Numara</th><th>Fotoğraf</th><th>Ad Soyad</th><th>Mevki</th><th>Maç</th><th>Süre</th><th>Pas %</th><th>Hata %</th><th>İşlemler</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+<!-- Detay -->
+<section aria-live="polite" id="detailSection">
+<img alt="Oyuncu foto" id="detailImg" src=""/>
+<h2 id="detailName"></h2>
+<div id="chartsWrap">
+<canvas height="320" id="performanceChart" width="800"></canvas>
+<canvas height="360" id="radarChart" width="800"></canvas>
+</div>
+<div class="control-row" style="margin-top:8px;">
+<button class="action-btn" id="downloadPerfBtn" style="background:#0077cc;color:#fff;">Performans Grafiğini İndir</button>
+<button class="action-btn" id="downloadRadarBtn" style="background:#0077cc;color:#fff;">Radar Grafiğini İndir</button>
+<button class="action-btn" id="downloadReportBtn" style="background:#0066aa;color:#fff;">Tam Raporu İndir (PNG)</button>
+<button class="action-btn btn-danger" id="closeDetailBtn">Kapat</button>
+</div>
+<hr style="margin:14px 0;border-color:#004a77;"/>
+<div style="text-align:left; max-width:920px; margin:0 auto;">
+<h3 style="color:#aeefff;">Maç Ekle / Düzenle</h3>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+<input class="small-input" id="matchDate" type="date"/>
+<input class="small-input" id="matchOpponent" placeholder="Rakip"/>
+<input class="small-input" id="matchGoals" min="0" placeholder="Gol" type="number"/>
+<input class="small-input" id="matchAssists" min="0" placeholder="Asist" type="number"/>
+<input class="small-input" id="matchMinutes" min="0" placeholder="Süre (dk)" type="number"/>
+<input class="small-input" id="matchRating" max="10" min="0" placeholder="Maç Puanı (0-10)" step="0.1" type="number"/>
+<select class="small-input" id="matchPosition">
+<option value="">Mevki (Maç İçi)</option>
+<option value="GK">GK</option><option value="LB">LB</option><option value="CB">CB</option><option value="RB">RB</option>
+<option value="LWB">LWB</option><option value="RWB">RWB</option><option value="LM">LM</option><option value="CM">CM</option>
+<option value="RM">RM</option><option value="CAM">CAM</option><option value="ST">ST</option>
+</select>
+<button class="small-input" id="addMatchBtn" style="background:#00aaff;border:none;color:#001a4d;font-weight:800;">Maçı Ekle</button>
+<button class="small-input" id="toggleSetPosBtn" style="background:#ffaa00;border:none;color:#001a4d;font-weight:800;">Mevkiyi Ayarla</button>
+<button class="small-input" id="playMatchesBtn" style="background:#33cc66;border:none;color:#001a4d;font-weight:800;">Oynat</button>
+<button class="small-input" id="stopPlayBtn" style="background:#e63946;border:none;color:#fff;font-weight:800;display:none;">Durdur</button>
+</div>
+<div class="pitch-wrap" title="Saha — son maçtaki mevki burada gösterilir">
+<svg class="pitch-svg" id="pitchSvg" preserveaspectratio="xMidYMid meet" viewbox="0 0 520 340" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#0b7a3f" height="340" rx="8" ry="8" width="520" x="0" y="0"></rect>
+<rect fill="none" height="300" rx="6" ry="6" stroke="#e6f7ea" stroke-width="3" width="480" x="20" y="20"></rect>
+<line stroke="#e6f7ea" stroke-width="2" x1="260" x2="260" y1="20" y2="320"></line>
+<circle cx="260" cy="170" fill="none" r="36" stroke="#e6f7ea" stroke-width="2"></circle>
+<circle cx="260" cy="170" fill="#e6f7ea" r="3"></circle>
+<rect fill="none" height="170" stroke="#e6f7ea" stroke-width="2" width="80" x="20" y="85"></rect>
+<rect fill="none" height="170" stroke="#e6f7ea" stroke-width="2" width="80" x="420" y="85"></rect>
+<rect fill="none" height="90" stroke="#e6f7ea" stroke-width="2" width="24" x="20" y="125"></rect>
+<rect fill="none" height="90" stroke="#e6f7ea" stroke-width="2" width="24" x="476" y="125"></rect>
+<g id="markerGroup" style="display:none;">
+<circle class="pitch-marker" cx="260" cy="170" id="marker" r="12"></circle>
+<text alignment-baseline="middle" fill="#003" font-size="10" id="markerLabel" text-anchor="middle" x="260" y="170">Mevki</text>
+</g>
+</svg>
+</div>
+<table class="matches-table" id="matchesTable">
+<thead>
+<tr style="background:linear-gradient(90deg,var(--brand-1),var(--brand-2));color:#fff;"><th>Tarih</th><th>Rakip</th><th>Gol</th><th>Asist</th><th>Süre</th><th>Puan</th><th>Mevki</th><th>İşlem</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</section>
+<!-- Rapor alanı (görsel olarak alınıyor) -->
+<div aria-hidden="true" id="reportArea">
+<div id="reportHeader">
+<img alt="oyuncu foto" id="repPhoto" src=""/>
+<div>
+<div id="reportTitle">Oyuncu Raporu</div>
+<div id="reportMeta"></div>
+<div class="report-summary" id="reportSummary"></div>
+</div>
+</div>
+<div class="repPitchWrap" id="repPitchWrap" style="margin-top:10px;">
+<!-- Saha raporu (PNG olarak eklenecek, orantı korunur) -->
+<img alt="saha" id="repPitch" src="" style="width:520px;max-width:95%;height:auto;border:1px solid #ccc;border-radius:8px;"/>
+</div>
+<div id="reportCharts" style="margin-top:12px;">
+<canvas height="340" id="repRadar" width="700"></canvas>
+<canvas height="300" id="repPerf" style="margin-top:8px;" width="700"></canvas>
+</div>
+<div id="reportMatches" style="margin-top:10px; font-family:Segoe UI, sans-serif; font-size:13px;"></div>
+</div>
+</div>
+<!-- Kütüphaneler -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+    // Eleman referansları
+    const categorySelect = document.getElementById('categorySelect'),
+          form = document.getElementById('playerForm'),
+          tbody = document.querySelector('#playersTable tbody'),
+          detailSection = document.getElementById('detailSection'),
+          detailImg = document.getElementById('detailImg'),
+          detailName = document.getElementById('detailName'),
+          perfCanvas = document.getElementById('performanceChart'), perfCtx = perfCanvas.getContext('2d'),
+          radarCanvas = document.getElementById('radarChart'), radarCtx = radarCanvas.getContext('2d'),
+          matchesTbody = document.querySelector('#matchesTable tbody'),
+          addMatchBtn = document.getElementById('addMatchBtn'), matchDate = document.getElementById('matchDate'),
+          matchOpponent = document.getElementById('matchOpponent'), matchGoals = document.getElementById('matchGoals'),
+          matchAssists = document.getElementById('matchAssists'), matchMinutes = document.getElementById('matchMinutes'),
+          matchRating = document.getElementById('matchRating'), matchPosition = document.getElementById('matchPosition'),
+          downloadPerfBtn = document.getElementById('downloadPerfBtn'), downloadRadarBtn = document.getElementById('downloadRadarBtn'),
+          downloadReportBtn = document.getElementById('downloadReportBtn'), closeDetailBtn = document.getElementById('closeDetailBtn'),
+          pitchSvg = document.getElementById('pitchSvg'), markerGroup = document.getElementById('markerGroup'),
+          marker = document.getElementById('marker'), markerLabel = document.getElementById('markerLabel'),
+          reportArea = document.getElementById('reportArea'), repPhoto = document.getElementById('repPhoto'),
+          reportMeta = document.getElementById('reportMeta'), repRadar = document.getElementById('repRadar'),
+          repPerf = document.getElementById('repPerf'), reportMatches = document.getElementById('reportMatches'),
+          toggleSetPosBtn = document.getElementById('toggleSetPosBtn'),
+          playMatchesBtn = document.getElementById('playMatchesBtn'),
+          stopPlayBtn = document.getElementById('stopPlayBtn'),
+          repPitch = document.getElementById('repPitch'),
+          reportSummary = document.getElementById('reportSummary');
+
+    // Veri yapısı
+    let players = {}, selected = categorySelect.value, editing = null, currentDetailId = null;
+    let perfChart = null, radarChart = null, repPerfChart = null, repRadarChart = null;
+    ['U11','U12','U13','U14','U15','U16','U17','U18'].forEach(c => players[c] = []);
+
+    // IndexedDB değişkenleri
+    const DB_NAME = 'VardarPlayersDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'players';
+    let db = null;
+
+    // Pozisyon koordinatları (viewBox 0..520 x 0..340)
+    const positionCoords = {
+      GK: {x: 40, y:170},
+      LB: {x:120, y:250}, LWB:{x:140,y:200},
+      CB: {x:200, y:170},
+      RB: {x:380, y:250}, RWB:{x:360,y:200},
+      LM: {x:160, y:120},
+      CM: {x:260, y:170},
+      RM: {x:360, y:120},
+      CAM:{x:260,y:100},
+      ST: {x:260, y:60}
+    };
+
+    // ---------- IndexedDB yardımcı fonksiyonlar ----------
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (evt) => {
+          const idb = evt.target.result;
+          if(!idb.objectStoreNames.contains(STORE_NAME)) {
+            const store = idb.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            store.createIndex('category', 'category', { unique: false });
+            // player object will hold full player with matches array and photo as Blob or dataURL
+          }
+        };
+        req.onsuccess = (evt) => {
+          db = evt.target.result;
+          resolve(db);
+        };
+        req.onerror = (evt) => reject(evt.target.error);
+      });
+    }
+
+    function dbClearAndPutAll(allPlayersObj) {
+      return new Promise((resolve, reject) => {
+        if(!db) { resolve(); return; }
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        // Temizle, sonra tüm kategorilerdeki oyuncuları put et
+        const clearReq = store.clear();
+        clearReq.onsuccess = () => {
+          // put all players
+          const cats = Object.keys(allPlayersObj);
+          cats.forEach(cat => {
+            (allPlayersObj[cat] || []).forEach(p => {
+              const copy = Object.assign({}, p);
+              copy.category = cat;
+              // photo may be dataURL string or Blob; that's fine
+              store.put(copy);
+            });
+          });
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAllPlayers() {
+      return new Promise((resolve, reject) => {
+        if(!db) { resolve([]); return; }
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbDeletePlayerById(id) {
+      return new Promise((resolve, reject) => {
+        if(!db) { resolve(); return; }
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // ---------- Foto helper (hem Blob hem dataURL destekler) ----------
+    function getPhotoUrl(photo) {
+      if(!photo) return '';
+      // Eğer zaten data URL ise olduğu gibi döndür
+      if(typeof photo === 'string' && photo.startsWith('data:')) return photo;
+      // Blob/File ise createObjectURL
+      try {
+        return URL.createObjectURL(photo);
+      } catch(e) {
+        return '';
+      }
+    }
+
+    // ---------- Mevcut localStorage verilerini migrate etme (varsa) ----------
+    async function migrateFromLocalStorageIfNeeded() {
+      try {
+        const KEY = 'vardar_players_v2_report';
+        const raw = localStorage.getItem(KEY);
+        if(!raw) return;
+        // parse and move to indexedDB
+        const parsed = JSON.parse(raw);
+        // Eğer parsed kategori bazlı obje ise keys U11..U18 bekle
+        const categories = ['U11','U12','U13','U14','U15','U16','U17','U18'];
+        let foundAny = false;
+        const tmp = {};
+        categories.forEach(c => tmp[c] = []);
+        if(typeof parsed === 'object') {
+          categories.forEach(c => {
+            if(Array.isArray(parsed[c])) {
+              tmp[c] = parsed[c];
+              foundAny = true;
+            }
+          });
+          if(!foundAny) {
+            if(Array.isArray(parsed)) {
+              tmp['U16'] = parsed; foundAny = true;
+            } else if(parsed.players && typeof parsed.players === 'object') {
+              categories.forEach(c => { if(Array.isArray(parsed.players[c])) tmp[c] = parsed.players[c]; });
+              foundAny = true;
+            } else if(parsed.id || parsed.name) {
+              tmp['U16'].push(parsed); foundAny = true;
+            }
+          }
+        }
+        if(foundAny) {
+          // players objesine kopyala
+          categories.forEach(c => players[c] = (tmp[c]||[]));
+          // kaydet DB'ye
+          await dbClearAndPutAll(players);
+          // localStorage'daki eski anahtarı sil (isteğe bağlı)
+          try { localStorage.removeItem(KEY); } catch(e) {}
+        }
+      } catch(e) {
+        console.warn('Migration error', e);
+      }
+    }
+
+    // Load players from indexedDB into memory
+    async function loadPlayers() {
+      try {
+        if(!db) await openDatabase();
+        // migrate old localStorage if any
+        await migrateFromLocalStorageIfNeeded();
+        const all = await dbGetAllPlayers();
+        // reset
+        ['U11','U12','U13','U14','U15','U16','U17','U18'].forEach(c => players[c] = []);
+        all.forEach(item => {
+          const cat = item.category || 'U16';
+          // Remove category property from object copy if you want, keep it okay
+          const copy = Object.assign({}, item);
+          // Note: copy.photo might be stored as Blob or as data URL string (migration)
+          players[cat].push(copy);
+        });
+        renderPlayers();
+      } catch (e) {
+        console.error('loadPlayers error', e);
+      }
+    }
+
+    // Save all players memory to DB
+    async function savePlayers() {
+      try {
+        if(!db) await openDatabase();
+        await dbClearAndPutAll(players);
+        // basit yedek mantığı gerekirse eklenebilir, IndexedDB zaten dayanıklı.
+      } catch (e) {
+        console.error('savePlayers error', e);
+        alert('Veri kaydedilirken hata: ' + (e && e.message ? e.message : e));
+      }
+    }
+
+    // Seçim değiştiğinde
+    categorySelect.addEventListener('change', () => {
+      selected = categorySelect.value;
+      editing = null;
+      form.reset();
+      renderPlayers();
+      detailSection.style.display = 'none';
+      document.getElementById('submitBtn').textContent = 'Ekle';
+    });
+
+    // Oyuncu ekle/güncelle
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const num = +form.playerNumber.value, name = form.playerName.value.trim();
+      if(!num || !name) { alert('Numara ve Ad Soyad girin!'); return; }
+
+      const obj = {
+        id: editing || Date.now(),
+        number: num,
+        name,
+        position: form.playerPosition.value.trim(),
+        info: form.playerInfo.value.trim(),
+        performance: {
+          matches: +form.playerMatches.value || 0,
+          minutes: +form.playerMinutes.value || 0,
+          passPercent: +form.playerPassPercent.value || 0,
+          errorPercent: +form.playerErrorPercent.value || 0
+        },
+        technical: {
+          dribbling: +document.getElementById('techDribbling').value || 0,
+          passing: +document.getElementById('techPassing').value || 0,
+          shooting: +document.getElementById('techShooting').value || 0,
+          defense: +document.getElementById('techDefense').value || 0,
+          vision: +document.getElementById('techVision').value || 0
+        },
+        physical: {
+          height: +document.getElementById('physHeight').value || 0,
+          weight: +document.getElementById('physWeight').value || 0,
+          speed: +document.getElementById('physSpeed').value || 0,
+          stamina: +document.getElementById('physStamina').value || 0
+        },
+        photo: null,
+        matches: []
+      };
+
+      const file = form.playerPhoto.files[0];
+      function finish(photo) {
+        if(photo) obj.photo = photo;
+        const arr = players[selected];
+        if(editing) {
+          const old = arr.find(p => p.id === editing);
+          if(old && old.matches) obj.matches = old.matches; // maçları koru
+          players[selected] = arr.map(p => p.id === editing ? obj : p);
+          editing = null;
+          document.getElementById('submitBtn').textContent = 'Ekle';
+        } else {
+          arr.push(obj);
+        }
+        form.reset();
+        savePlayers();
+        renderPlayers();
+      }
+
+      if(file) {
+        // doğrudan File (Blob) olarak saklıyoruz — FileReader ile dataURL'e çevirmiyoruz
+        finish(file);
+      } else {
+        // eğer düzenleme yapılıyorsa eski fotoğrafı koru
+        if(editing) {
+          const arr = players[selected];
+          const old = arr.find(p => p.id === editing);
+          finish(old ? old.photo : null);
+        } else finish(null);
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      editing = null;
+      form.reset();
+      document.getElementById('submitBtn').textContent = 'Ekle';
+    });
+
+    // Player list render
+    function renderPlayers() {
+      tbody.innerHTML = '';
+      const arr = players[selected] || [];
+      if(!arr.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color:#99c2ff">${selected} için oyuncu yok.</td></tr>`;
+        return;
+      }
+      arr.forEach(p => {
+        const totalMatches = p.matches ? p.matches.length : p.performance.matches || 0;
+        const photoSrc = getPhotoUrl(p.photo);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.number}</td>
+          <td>${p.photo ? `<img src="${photoSrc}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--brand-1)">` : '-'}</td>
+          <td style="font-weight:700;color:#e6f0ff">${p.name}</td>
+          <td>${p.position || '-'}</td>
+          <td>${totalMatches}</td>
+          <td>${p.performance.minutes}</td>
+          <td>${p.performance.passPercent}</td>
+          <td>${p.performance.errorPercent}</td>
+          <td>
+            <button class="action-btn detail-btn" data-id="${p.id}">Detay</button>
+            <button class="action-btn edit-btn" data-id="${p.id}">Düzenle</button>
+            <button class="action-btn delete-btn" data-id="${p.id}">Sil</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Liste butonları
+    tbody.addEventListener('click', async (e) => {
+      if(e.target.tagName !== 'BUTTON') return;
+      const id = +e.target.dataset.id;
+      const arr = players[selected];
+      if(e.target.classList.contains('delete-btn')) {
+        if(confirm('Silinsin mi?')) {
+          players[selected] = arr.filter(p => p.id !== id);
+          await dbDeletePlayerById(id);
+          renderPlayers();
+          detailSection.style.display = 'none';
+        }
+      } else if(e.target.classList.contains('edit-btn')) {
+        const p = arr.find(x => x.id === id);
+        editing = id;
+        form.playerNumber.value = p.number;
+        form.playerName.value = p.name;
+        form.playerPosition.value = p.position;
+        form.playerInfo.value = p.info;
+        form.playerMinutes.value = p.performance.minutes;
+        form.playerPassPercent.value = p.performance.passPercent;
+        form.playerErrorPercent.value = p.performance.errorPercent;
+        document.getElementById('techDribbling').value = p.technical.dribbling || 0;
+        document.getElementById('techPassing').value = p.technical.passing || 0;
+        document.getElementById('techShooting').value = p.technical.shooting || 0;
+        document.getElementById('techDefense').value = p.technical.defense || 0;
+        document.getElementById('techVision').value = p.technical.vision || 0;
+        document.getElementById('physHeight').value = p.physical.height || 0;
+        document.getElementById('physWeight').value = p.physical.weight || 0;
+        document.getElementById('physSpeed').value = p.physical.speed || 0;
+        document.getElementById('physStamina').value = p.physical.stamina || 0;
+        document.getElementById('submitBtn').textContent = 'Güncelle';
+      } else if(e.target.classList.contains('detail-btn')) {
+        const p = arr.find(x => x.id === id);
+        openDetail(p);
+      }
+    });
+
+    // Detay açma
+    function openDetail(p) {
+      currentDetailId = p.id;
+      // Detay görüntüsü için foto URL oluştur
+      detailImg.src = getPhotoUrl(p.photo) || '';
+      detailName.textContent = `${p.number} - ${p.name} (${p.position || '-'})`;
+      detailSection.style.display = 'block';
+
+      // Destroy old charts
+      if(perfChart) { try{ perfChart.destroy(); }catch(e){} perfChart = null; }
+      if(radarChart) { try{ radarChart.destroy(); }catch(e){} radarChart = null; }
+
+      // Performance chart (daha okunaklı ayarlar)
+      const labels = (p.matches || []).map(m => m.date || '-');
+      const ratings = (p.matches || []).map(m => m.rating || 0);
+      const goals = (p.matches || []).map(m => m.goals || 0);
+      const assists = (p.matches || []).map(m => m.assists || 0);
+
+      perfChart = new Chart(perfCtx, {
+        data: {
+          labels: labels.length ? labels : ['-'],
+          datasets: [
+            { type:'bar', label:'Goller', data: goals.length ? goals : [0], yAxisID:'A', backgroundColor:'#2ea3d6' },
+            { type:'bar', label:'Asistler', data: assists.length ? assists : [0], yAxisID:'A', backgroundColor:'#68d391' },
+            { type:'line', label:'Maç Puanı', data: ratings.length ? ratings : [0], yAxisID:'B', borderColor:'#ff7a7a', tension:0.25, fill:false, pointRadius:4 }
+          ]
+        },
+        options: {
+          responsive:true,
+          plugins:{ legend:{ labels:{ boxWidth:12, font:{size:12} } }, tooltip:{ mode:'index', intersect:false } },
+          scales: {
+            A:{ position:'left', beginAtZero:true, title:{display:true, text:'Adet'} },
+            B:{ position:'right', beginAtZero:true, max:10, title:{display:true, text:'Puan (0-10)'} }
+          }
+        }
+      });
+
+      // Radar chart (geliştirilmiş)
+      const tech = p.technical || {}, phys = p.physical || {};
+      const radarLabels = ['Dribbling','Pas','Şut','Defans','Vizyon','Hız','Dayanıklılık'];
+      const radarData = [tech.dribbling||0, tech.passing||0, tech.shooting||0, tech.defense||0, tech.vision||0, phys.speed||0, phys.stamina||0];
+
+      radarChart = new Chart(radarCtx, {
+        type:'radar',
+        data: { labels: radarLabels, datasets: [{ label: p.name, data: radarData, fill:true, borderWidth:2, pointRadius:3 }] },
+        options: { responsive:true, plugins:{ legend:{ display:false } }, scales:{ r:{ beginAtZero:true, max:100, ticks:{ stepSize:20 } } } }
+      });
+
+      // Saha marker
+      const lastMatch = (p.matches && p.matches.length) ? p.matches[p.matches.length - 1] : null;
+      let pos = (lastMatch && (lastMatch.coords || lastMatch.position)) ? lastMatch : { position: p.position || '' };
+      renderPitchMarkerFromMatch(pos);
+
+      // Maç tablosunu doldur
+      renderMatchesTable(p);
+
+      // Rapor alanı hazırla (chart verileri + saha PNG üretimi)
+      prepareReportArea(p, radarData, labels, goals, ratings);
+    }
+
+    // Render pitch marker from match-like object
+    function renderPitchMarkerFromMatch(matchLike) {
+      if(!matchLike) { markerGroup.style.display = 'none'; return; }
+      if(matchLike.coords && typeof matchLike.coords.x === 'number') {
+        marker.setAttribute('cx', matchLike.coords.x);
+        marker.setAttribute('cy', matchLike.coords.y);
+        markerLabel.setAttribute('x', matchLike.coords.x);
+        markerLabel.setAttribute('y', matchLike.coords.y - 16);
+        markerLabel.textContent = matchLike.position || 'Mevki';
+        markerGroup.style.display = 'block';
+        return;
+      }
+      const pos = matchLike.position || '';
+      if(!pos || !positionCoords[pos]) {
+        markerGroup.style.display = 'none';
+        return;
+      }
+      const c = positionCoords[pos];
+      marker.setAttribute('cx', c.x);
+      marker.setAttribute('cy', c.y);
+      markerLabel.setAttribute('x', c.x);
+      markerLabel.setAttribute('y', c.y - 16);
+      markerLabel.textContent = pos;
+      markerGroup.style.display = 'block';
+    }
+
+    // Matches table
+    function renderMatchesTable(p) {
+      matchesTbody.innerHTML = '';
+      (p.matches || []).forEach((m, idx) => {
+        const posText = m.position || (m.coords ? 'Özel' : '-');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${m.date}</td><td>${m.opponent||'-'}</td><td>${m.goals||0}</td><td>${m.assists||0}</td><td>${m.minutes||0}</td><td>${m.rating||0}</td><td>${posText}</td>
+          <td>
+            <button class="action-btn edit-btn" data-idx="${idx}">Düzenle</button>
+            <button class="action-btn delete-btn" data-idx="${idx}">Sil</button>
+            <button class="action-btn detail-btn" data-idx="${idx}">Saha Göster</button>
+          </td>`;
+        matchesTbody.appendChild(tr);
+      });
+      if((p.matches||[]).length===0) matchesTbody.innerHTML = '<tr><td colspan="8" style="color:#99c2ff">Maç yok</td></tr>';
+    }
+
+    // Maç ekle/düzenle
+    let editingMatchIdx = null;
+    addMatchBtn.addEventListener('click', async () => {
+      if(!currentDetailId) { alert('Önce oyuncu detayını açın.'); return; }
+      const arr = players[selected];
+      const p = arr.find(x => x.id === currentDetailId);
+      if(!p) return;
+      const m = {
+        date: matchDate.value || new Date().toISOString().slice(0,10),
+        opponent: matchOpponent.value.trim(),
+        goals: +matchGoals.value || 0,
+        assists: +matchAssists.value || 0,
+        minutes: +matchMinutes.value || 0,
+        rating: +(matchRating.value || 0),
+        position: matchPosition.value || '',
+        coords: null
+      };
+      if(editingMatchIdx === null) p.matches.push(m);
+      else {
+        if(p.matches[editingMatchIdx] && p.matches[editingMatchIdx].coords && !m.coords) {
+          m.coords = p.matches[editingMatchIdx].coords;
+        }
+        p.matches[editingMatchIdx] = m;
+        editingMatchIdx = null;
+      }
+      p.performance.matches = p.matches.length;
+      p.performance.minutes = p.matches.reduce((s,mm) => s + (mm.minutes||0), 0);
+      matchDate.value = ''; matchOpponent.value = ''; matchGoals.value = ''; matchAssists.value = ''; matchMinutes.value = ''; matchRating.value = ''; matchPosition.value = '';
+      renderMatchesTable(p);
+      renderPlayers();
+      await savePlayers();
+      openDetail(p);
+    });
+
+    // Maç tablosu butonları
+    matchesTbody.addEventListener('click', (e) => {
+      if(e.target.tagName !== 'BUTTON') return;
+      const idx = +e.target.dataset.idx;
+      const arr = players[selected];
+      const p = arr.find(x => x.id === currentDetailId);
+      if(!p) return;
+      if(e.target.classList.contains('delete-btn')) {
+        if(confirm('Maç silinsin mi?')) {
+          p.matches.splice(idx,1);
+          p.performance.matches = p.matches.length;
+          renderMatchesTable(p);
+          renderPlayers();
+          savePlayers();
+          openDetail(p);
+        }
+      } else if(e.target.classList.contains('edit-btn')) {
+        const m = p.matches[idx];
+        matchDate.value = m.date; matchOpponent.value = m.opponent; matchGoals.value = m.goals; matchAssists.value = m.assists; matchMinutes.value = m.minutes; matchRating.value = m.rating; matchPosition.value = m.position;
+        editingMatchIdx = idx;
+        if(m.coords) renderPitchMarkerFromMatch(m);
+      } else if(e.target.classList.contains('detail-btn')) {
+        const m = p.matches[idx];
+        renderPitchMarkerFromMatch(m);
+      }
+    });
+
+    // Grafik indirme
+    downloadPerfBtn.addEventListener('click', () => {
+      if(!perfChart) return;
+      const a = document.createElement('a');
+      a.href = perfChart.toBase64Image();
+      const safeName = detailName.textContent.replace(/\s+/g,'_');
+      a.download = `${safeName}_performance.png`;
+      a.click();
+    });
+    downloadRadarBtn.addEventListener('click', () => {
+      if(!radarChart) return;
+      const a = document.createElement('a');
+      a.href = radarChart.toBase64Image();
+      const safeName = detailName.textContent.replace(/\s+/g,'_');
+      a.download = `${safeName}_radar.png`;
+      a.click();
+    });
+
+    // --- SVG -> PNG (yüksek çözünürlük) helper ---
+    function getSvgDataUrl(svgEl) {
+      const clone = svgEl.cloneNode(true);
+      clone.removeAttribute('width'); clone.removeAttribute('height');
+      const serializer = new XMLSerializer();
+      let source = serializer.serializeToString(clone);
+      if(!source.match(/^<svg[^>]+xmlns="http:\/\/www.w3.org\/2000\/svg"/)) source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      source = '<?xml version="1.0" standalone="no"?>\n' + source;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
+    }
+
+    function svgToPngDataUrl(svgEl, scale = 2) {
+      return new Promise((resolve, reject) => {
+        try {
+          const viewBox = svgEl.viewBox.baseVal;
+          const vbW = viewBox && viewBox.width ? viewBox.width : 520;
+          const vbH = viewBox && viewBox.height ? viewBox.height : 340;
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(vbW * scale);
+              canvas.height = Math.round(vbH * scale);
+              const ctx = canvas.getContext('2d');
+              // white background for consistency
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0,0,canvas.width,canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              const png = canvas.toDataURL('image/png');
+              resolve(png);
+            } catch (err) { reject(err); }
+          };
+          img.onerror = (e) => reject(e);
+          img.src = getSvgDataUrl(svgEl);
+        } catch (err) { reject(err); }
+      });
+    }
+
+    // Tam rapor indir (html2canvas) - saha PNG'yi rapora yüksek çözünürlükte yerleştir
+    downloadReportBtn.addEventListener('click', async () => {
+      if(!currentDetailId) return;
+      const arr = players[selected];
+      const p = arr.find(x => x.id === currentDetailId);
+      if(!p) return;
+
+      // 1) repPitch için SVG -> PNG (scale 2)
+      try {
+        const png = await svgToPngDataUrl(pitchSvg, 2);
+        repPitch.src = png;
+      } catch (err) {
+        console.warn('SVG->PNG dönüşümünde hata, svg veri URL kullanılacak:', err);
+        repPitch.src = getSvgDataUrl(pitchSvg);
+      }
+
+      // 2) rep chart'ları oluştur
+      reportArea.style.display = 'block';
+      if(repRadarChart) try{ repRadarChart.destroy(); }catch(e){} repRadarChart = null;
+      if(repPerfChart) try{ repPerfChart.destroy(); }catch(e){} repPerfChart = null;
+
+      // Radar
+      if(radarChart) {
+        // aynı veriyi kullan
+        repRadarChart = new Chart(repRadar.getContext('2d'), {
+          type:'radar', data: radarChart.data,
+          options:{ responsive:true, animation:false, plugins:{ legend:{ display:false } }, scales:{ r:{ beginAtZero:true, max:100 } } }
+        });
+      }
+      // Perf
+      if(perfChart) {
+        repPerfChart = new Chart(repPerf.getContext('2d'), {
+          type:'bar', data: perfChart.data, options:{ responsive:true, animation:false, plugins:{ legend:{ display:true } } }
+        });
+      }
+
+      // 3) Rapor meta ve maç listesi prepareReportArea tarafından dolduruldu
+      // Kısa bekleme (tarayıcının canvasları renderlaması için)
+      setTimeout(() => {
+        html2canvas(reportArea, { scale: 2, useCORS: true }).then(canvas => {
+          const a = document.createElement('a');
+          const safeName = (p ? p.name : 'oyuncu').replace(/\s+/g,'_');
+          a.href = canvas.toDataURL('image/png');
+          a.download = `${safeName}_full_report.png`;
+          a.click();
+          reportArea.style.display = 'none';
+          try{ repRadarChart.destroy(); }catch(e){} try{ repPerfChart.destroy(); }catch(e){} repPitch.src = '';
+        }).catch(err => {
+          alert('Rapor oluşturulurken hata: ' + err);
+          reportArea.style.display = 'none';
+        });
+      }, 350);
+    });
+
+    closeDetailBtn.addEventListener('click', () => detailSection.style.display = 'none');
+
+    // Rapor alanını doldur (aynı zamanda özet istatistik oluşturur)
+    function prepareReportArea(p, radarData, perfLabels, perfGoals, perfRatings) {
+      repPhoto.src = getPhotoUrl(p.photo) || '';
+      reportMeta.innerHTML = `<strong style="font-size:16px">${p.number} - ${p.name}</strong><br/>Mevki: ${p.position || '-'}<br/>Teknik: Dr ${p.technical.dribbling}, Ps ${p.technical.passing}, Sh ${p.technical.shooting}<br/>Fiziksel: Boy ${p.physical.height} cm, Kilo ${p.physical.weight} kg`;
+
+      // Özet istatistikler
+      const matches = p.matches || [];
+      const totalMatches = matches.length;
+      const totalGoals = matches.reduce((s,m) => s + (m.goals||0), 0);
+      const totalAssists = matches.reduce((s,m) => s + (m.assists||0), 0);
+      const totalMinutes = matches.reduce((s,m) => s + (m.minutes||0), 0);
+      const avgRating = matches.length? (matches.reduce((s,m)=>s+(m.rating||0),0)/matches.length).toFixed(2) : '-';
+      const passPct = p.performance.passPercent || '-';
+      const errPct = p.performance.errorPercent || '-';
+
+      reportSummary.innerHTML = '';
+      const statItems = [
+        ['Maç', totalMatches],
+        ['Gol', totalGoals],
+        ['Asist', totalAssists],
+        ['Toplam Süre (dk)', totalMinutes],
+        ['Ortalama Puan', avgRating],
+        ['Pas %', passPct],
+        ['Hata %', errPct]
+      ];
+      statItems.forEach(s=> {
+        const card = document.createElement('div');
+        card.className = 'stat-card';
+        card.innerHTML = `<div style="font-weight:800;font-size:15px;">${s[1]}</div><div style="color:#446">${s[0]}</div>`;
+        reportSummary.appendChild(card);
+      });
+
+      // Maç listesi
+      let html = '<strong>Son Maçlar:</strong><br/><ul style="padding-left:18px;margin-top:8px;">';
+      const recent = matches.slice().reverse().slice(0,8);
+      if(!recent.length) html += '<li>Maç yok.</li>';
+      recent.forEach(m => {
+        html += `<li>${m.date} | ${m.opponent||'-'} | G:${m.goals||0} A:${m.assists||0} Süre:${m.minutes||0} Puan:${m.rating||0} Mevki:${m.position||'-'} ${(m.coords ? ' (Özel Konum)' : '')}</li>`;
+      });
+      html += '</ul>';
+      reportMatches.innerHTML = html;
+    }
+
+    // SVG koordinat yardımcıları
+    function getSVGPoint(svg, clientX, clientY) {
+      const pt = svg.createSVGPoint();
+      pt.x = clientX; pt.y = clientY;
+      const screenCTM = svg.getScreenCTM();
+      if(!screenCTM) return {x:0,y:0};
+      return pt.matrixTransform(screenCTM.inverse());
+    }
+
+    // Drag & drop logic (aynı)
+    let setPosMode = false;
+    let isDragging = false;
+    let dragOffset = {x:0,y:0};
+    let playInterval = null;
+    let playIdx = 0;
+
+    toggleSetPosBtn.addEventListener('click', () => {
+      setPosMode = !setPosMode;
+      toggleSetPosBtn.textContent = setPosMode ? 'Mevki Ayarı: Açık (Saha üzerine tıklayıp / sürükleyip ayarla)' : 'Mevkiyi Ayarla';
+      toggleSetPosBtn.style.background = setPosMode ? '#2a9df4' : '#ffaa00';
+      if(setPosMode) markerGroup.style.display = 'block';
+    });
+
+    pitchSvg.addEventListener('click', async (ev) => {
+      if(!setPosMode) return;
+      const psvg = getSVGPoint(pitchSvg, ev.clientX, ev.clientY);
+      marker.setAttribute('cx', psvg.x);
+      marker.setAttribute('cy', psvg.y);
+      markerLabel.setAttribute('x', psvg.x);
+      markerLabel.setAttribute('y', psvg.y - 16);
+      markerGroup.style.display = 'block';
+      const arr = players[selected];
+      const player = arr.find(x => x.id === currentDetailId);
+      if(!player) return;
+      if(editingMatchIdx !== null && player.matches[editingMatchIdx]) {
+        player.matches[editingMatchIdx].coords = {x: psvg.x, y: psvg.y};
+        player.matches[editingMatchIdx].position = player.matches[editingMatchIdx].position || 'Özel';
+      } else {
+        if(player.matches && player.matches.length) {
+          const idx = player.matches.length - 1;
+          player.matches[idx].coords = {x: psvg.x, y: psvg.y};
+          player.matches[idx].position = player.matches[idx].position || 'Özel';
+        }
+      }
+      await savePlayers();
+      renderMatchesTable(player);
+    });
+
+    function startDrag(evt) {
+      if(!setPosMode) return;
+      evt.preventDefault();
+      isDragging = true;
+      marker.classList.add('dragging');
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      const p = getSVGPoint(pitchSvg, clientX, clientY);
+      dragOffset.x = p.x - parseFloat(marker.getAttribute('cx'));
+      dragOffset.y = p.y - parseFloat(marker.getAttribute('cy'));
+    }
+
+    function duringDrag(evt) {
+      if(!isDragging) return;
+      evt.preventDefault();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      const p = getSVGPoint(pitchSvg, clientX, clientY);
+      const nx = p.x - dragOffset.x;
+      const ny = p.y - dragOffset.y;
+      const cx = Math.max(20, Math.min(500, nx));
+      const cy = Math.max(20, Math.min(320, ny));
+      marker.setAttribute('cx', cx);
+      marker.setAttribute('cy', cy);
+      markerLabel.setAttribute('x', cx);
+      markerLabel.setAttribute('y', cx ? (cy - 16) : (cy - 16));
+    }
+
+    function endDrag(evt) {
+      if(!isDragging) return;
+      isDragging = false;
+      marker.classList.remove('dragging');
+      const arr = players[selected];
+      const player = arr.find(x => x.id === currentDetailId);
+      if(!player) return;
+      const cx = parseFloat(marker.getAttribute('cx'));
+      const cy = parseFloat(marker.getAttribute('cy'));
+      if(editingMatchIdx !== null && player.matches[editingMatchIdx]) {
+        player.matches[editingMatchIdx].coords = {x: cx, y: cy};
+        player.matches[editingMatchIdx].position = player.matches[editingMatchIdx].position || 'Özel';
+      } else {
+        if(player.matches && player.matches.length) {
+          const idx = player.matches.length - 1;
+          player.matches[idx].coords = {x: cx, y: cy};
+          player.matches[idx].position = player.matches[idx].position || 'Özel';
+        }
+      }
+      savePlayers();
+      renderMatchesTable(player);
+    }
+
+    marker.addEventListener('mousedown', startDrag);
+    window.addEventListener('mousemove', duringDrag);
+    window.addEventListener('mouseup', endDrag);
+    marker.addEventListener('touchstart', startDrag);
+    window.addEventListener('touchmove', duringDrag, {passive:false});
+    window.addEventListener('touchend', endDrag);
+
+    // Play / animate matches positions
+    playMatchesBtn.addEventListener('click', () => {
+      if(!currentDetailId) return;
+      const arr = players[selected];
+      const p = arr.find(x => x.id === currentDetailId);
+      if(!p || !p.matches || !p.matches.length) { alert('Bu oyuncunun maç verisi yok.'); return; }
+      playIdx = 0;
+      playMatchesBtn.style.display = 'none';
+      stopPlayBtn.style.display = 'inline-block';
+      playInterval = setInterval(() => {
+        if(playIdx >= p.matches.length) { stopPlay(); return; }
+        const m = p.matches[playIdx];
+        renderPitchMarkerFromMatch(m);
+        highlightMatchRow(playIdx);
+        playIdx++;
+      }, 900);
+    });
+
+    stopPlayBtn.addEventListener('click', stopPlay);
+
+    function stopPlay() {
+      if(playInterval) clearInterval(playInterval);
+      playInterval = null;
+      playMatchesBtn.style.display = 'inline-block';
+      stopPlayBtn.style.display = 'none';
+      const arr = players[selected];
+      const p = arr.find(x => x.id === currentDetailId);
+      if(p && p.matches && p.matches.length) renderPitchMarkerFromMatch(p.matches[p.matches.length-1]);
+    }
+
+    function highlightMatchRow(idx) {
+      const rows = matchesTbody.querySelectorAll('tr');
+      rows.forEach((r,i) => { r.style.boxShadow = ''; r.style.background = ''; });
+      const row = matchesTbody.querySelector(`tr:nth-child(${idx+1})`);
+      if(row) {
+        row.style.background = 'rgba(255,245,200,0.25)';
+        setTimeout(()=>{ if(row) row.style.background = ''; },700);
+      }
+    }
+
+    // Başlangıç: DB'yi aç ve yükle
+    (async function init() {
+      try {
+        await openDatabase();
+        await loadPlayers();
+      } catch(e) {
+        console.error('init error', e);
+      }
+    })();
+
+    // addSampleData(); // istersen aç
+  </script>
+</div>
+<div id="tab-compare" style="display:none;">
+<div style="margin-bottom:10px;">
+<button onclick="showTab('list')" style="background:#555;color:#fff;padding:6px 12px;border:none;border-radius:6px;cursor:pointer;">← Geri Dön</button>
+</div>
+
+<div style="background:#042733;color:#fff;padding:14px;border-radius:12px;margin-bottom:16px;box-shadow:0 4px 16px rgba(0,0,0,0.5)">
+<h2 style="margin-top:0;color:#00aaff;">Oyuncu Karşılaştırma</h2>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+<select id="cmp-player1" style="flex:1;padding:8px;border-radius:8px;border:2px solid #00aaff;"></select>
+<select id="cmp-player2" style="flex:1;padding:8px;border-radius:8px;border:2px solid #00aaff;"></select>
+<button onclick="manualCompare()" style="background:#00aaff;color:#002033;padding:8px 14px;border:none;border-radius:8px;font-weight:800;cursor:pointer;">Karşılaştır</button>
+<button onclick="downloadFutCard()" style="background:#00d18a;color:#001;padding:8px 14px;border:none;border-radius:8px;font-weight:800;cursor:pointer;">PNG Olarak İndir</button>
+</div>
+<div id="compare-result" style="display:none;">
+<canvas id="compareRadar" style="max-height:350px;background:#fff;border-radius:12px;margin-bottom:20px;"></canvas>
+<canvas id="compareBars" style="max-height:350px;background:#fff;border-radius:12px;margin-bottom:20px;"></canvas>
+<div id="compare-table" style="overflow-x:auto;margin-bottom:10px;"></div>
+<div id="compare-comment" style="font-weight:bold;color:#ffdd57;margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<div id="tab-futcard" style="display:none; text-align:center; padding:20px;">
+  <button onclick="showTab('list')" style="background:#444;color:#fff;padding:6px 12px;border:none;border-radius:6px;cursor:pointer;margin-bottom:12px;">← Geri</button>
+  <div id="futCardContainer"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+function showTab(tab){
+    document.getElementById('tab-list').style.display = (tab==='list') ? 'block':'none';
+    document.getElementById('tab-compare').style.display = (tab==='compare') ? 'block':'none';
+    if(tab==='compare'){ populateCompareDropdowns(); }
+}
+
+function populateCompareDropdowns(){
+    const p1 = document.getElementById("cmp-player1");
+    const p2 = document.getElementById("cmp-player2");
+    if(!p1 || !p2) return;
+    p1.innerHTML = ""; p2.innerHTML = "";
+    const allPlayers = [];
+    if(typeof players!=="undefined"){
+        for(const cat in players){
+            players[cat].forEach(pl=> allPlayers.push(pl));
+        }
+    }
+    allPlayers.forEach(pl=>{
+        const opt1 = document.createElement("option");
+        opt1.value = pl.id;
+        opt1.textContent = pl.name;
+        const opt2 = opt1.cloneNode(true);
+        p1.appendChild(opt1);
+        p2.appendChild(opt2);
+    });
+}
+
+function getPlayerStats(p){
+    const matches = p.matches || [];
+    const totalGoals = matches.reduce((s,m)=>s+(m.goals||0),0);
+    const totalAssists = matches.reduce((s,m)=>s+(m.assists||0),0);
+    const passPercent = (p.performance && p.performance.passPercent) ? p.performance.passPercent : 0;
+    const shotAccuracy = p.performance && p.performance.shotAccuracy ? p.performance.shotAccuracy : 0;
+    const interceptions = p.performance && p.performance.interceptions ? p.performance.interceptions : 0;
+    const speed = (p.physical && p.physical.speed) ? p.physical.speed : 0;
+    return { goals: totalGoals, assists: totalAssists, passPercent, shotAccuracy, interceptions, speed };
+}
+
+function manualCompare(){
+    const id1 = parseInt(document.getElementById("cmp-player1").value);
+    const id2 = parseInt(document.getElementById("cmp-player2").value);
+    if(id1===id2){ alert("Farklı iki oyuncu seçin."); return; }
+    let pl1=null, pl2=null;
+    for(const cat in players){
+        players[cat].forEach(pl=>{
+            if(pl.id===id1) pl1=pl;
+            if(pl.id===id2) pl2=pl;
+        });
+    }
+    if(!pl1||!pl2){ alert("Oyuncular bulunamadı."); return; }
+
+    const stats1 = getPlayerStats(pl1);
+    const stats2 = getPlayerStats(pl2);
+    const labels = ["Goller","Asistler","Pas %","Şut İsabet %","Top Çalma","Hız"];
+    const data1 = [stats1.goals, stats1.assists, stats1.passPercent, stats1.shotAccuracy, stats1.interceptions, stats1.speed];
+    const data2 = [stats2.goals, stats2.assists, stats2.passPercent, stats2.shotAccuracy, stats2.interceptions, stats2.speed];
+
+    const rctx = document.getElementById("compareRadar").getContext("2d");
+    if(window.cmpRadar) window.cmpRadar.destroy();
+    window.cmpRadar = new Chart(rctx, {
+        type: "radar",
+        data: { labels, datasets:[
+            { label: pl1.name, data: data1, fill:true, backgroundColor:"rgba(0,170,255,0.25)", borderColor:"rgba(0,170,255,1)" },
+            { label: pl2.name, data: data2, fill:true, backgroundColor:"rgba(255,99,132,0.25)", borderColor:"rgba(255,99,132,1)" }
+        ]},
+        options: { responsive:true, scales:{ r:{ suggestedMin:0, suggestedMax:100 } } }
+    });
+
+    const bctx = document.getElementById("compareBars").getContext("2d");
+    if(window.cmpBars) window.cmpBars.destroy();
+    window.cmpBars = new Chart(bctx, {
+        type: "bar",
+        data: { labels, datasets:[
+            { label: pl1.name, data: data1, backgroundColor:"rgba(0,170,255,0.7)" },
+            { label: pl2.name, data: data2, backgroundColor:"rgba(255,99,132,0.7)" }
+        ]}
+    });
+
+    let tableHtml = '<table><thead><tr><th>İstatistik</th><th>'+pl1.name+'</th><th>'+pl2.name+'</th></tr></thead><tbody>';
+    labels.forEach((lab,i)=>{
+        let c1 = data1[i], c2 = data2[i];
+        let style1 = "", style2 = "";
+        if(c1>c2) style1 = "background:rgba(0,170,255,0.3)";
+        else if(c2>c1) style2 = "background:rgba(255,99,132,0.3)";
+        tableHtml += '<tr><td>'+lab+'</td><td style="'+style1+'">'+c1+'</td><td style="'+style2+'">'+c2+'</td></tr>';
+    });
+    tableHtml += '</tbody></table>';
+    document.getElementById("compare-table").innerHTML = tableHtml;
+
+    let advantages1 = labels.filter((lab,i)=> data1[i]>data2[i]);
+    let advantages2 = labels.filter((lab,i)=> data2[i]>data1[i]);
+    document.getElementById("compare-comment").textContent = pl1.name+" önde: "+advantages1.join(", ")+" | "+pl2.name+" önde: "+advantages2.join(", ");
+
+    document.getElementById("compare-result").style.display = "block";
+}
+
+function downloadComparePNG(){
+    const panel = document.getElementById("compare-result");
+    html2canvas(panel).then(canvas=>{
+        const link = document.createElement("a");
+        link.download = "karsilastirma.png";
+        link.href = canvas.toDataURL();
+        link.click();
+    });
+}
+
+// FUT Kartı açma fonksiyonu
+function openFutCard(p){
+    document.getElementById('tab-list').style.display = 'none';
+    document.getElementById('tab-compare').style.display = 'none';
+    document.getElementById('tab-futcard').style.display = 'block';
+
+    const avg = Math.round((
+        (p.technical.dribbling||0)+(p.technical.passing||0)+(p.technical.shooting||0)+
+        (p.technical.defense||0)+(p.technical.vision||0)+(p.physical.speed||0)+(p.physical.stamina||0)
+    )/7);
+
+    const photoSrc = getPhotoUrl(p.photo) || '';
+
+    document.getElementById('futCardContainer').innerHTML = `
+      <div id="futCard" class="fut-card">
+        <div class="rating">${avg}</div>
+        <div class="position">${p.position||''}</div>
+        <img src="${photoSrc}" class="photo"/>
+        <div class="name">${p.name}</div>
+        <div class="stats">
+          <div>HIZ ${p.physical.speed||0}</div>
+          <div>ŞUT ${p.technical.shooting||0}</div>
+          <div>PAS ${p.technical.passing||0}</div>
+          <div>DRI ${p.technical.dribbling||0}</div>
+          <div>DEF ${p.technical.defense||0}</div>
+          <div>PHY ${p.physical.stamina||0}</div>
+        </div>
+      </div>
+    `;
+}
+
+// Listeye buton ekle
+const oldRenderPlayers = renderPlayers;
+renderPlayers = function(){
+  oldRenderPlayers();
+  const rows = tbody.querySelectorAll('tr');
+  rows.forEach((tr, idx)=>{
+    const arr = players[selected] || [];
+    const p = arr[idx];
+    if(!p) return;
+    const cell = tr.querySelector('td:last-child');
+    if(cell && !cell.querySelector('.fut-btn')){
+        const btn = document.createElement('button');
+        btn.textContent = 'FUT Kartı';
+        btn.className = 'action-btn fut-btn';
+        btn.style.background = '#ffcc00';
+        btn.style.color = '#000';
+        btn.onclick = ()=> openFutCard(p);
+        cell.appendChild(btn);
+    }
+  });
+}
+
+// FUT Kart PNG indir
+function downloadFutCard(){
+  const card = document.getElementById('futCard');
+  if(!card){ alert('Kart bulunamadı.'); return; }
+  html2canvas(card,{scale:2}).then(canvas=>{
+      const a=document.createElement('a');
+      a.href=canvas.toDataURL('image/png');
+      a.download='png-transparent-fifa-18-fifa-17-fifa-16-fifa-mobile-video-game-fifa-18-game-angle-rectangle-thumbnail.png';
+      a.click();
+  });
+}
+
+</script>
+</body>
+</html>
